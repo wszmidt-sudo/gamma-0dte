@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Gamma 0DTE</title>
+<meta name="description" content="Bieżąca ocena ścian gamma i rekomendacja na dzień 0DTE: S&P 500, Nasdaq 100, Russell 2000, DAX, Nikkei 225.">
+<style>
+:root{
+  --bg:#f6f6f3;--surface:#ffffff;--text:#1b1c1d;--muted:#5d6166;--faint:#8a8f95;--border:#e2e2dd;--grid:#ececE8;
+  --sl:#0d6b3b;--l:#2f8f57;--n:#6b7078;--s:#c8443a;--ss:#8c1f1f;
+  --call:#2b78b0;--put:#d07a26;--spot:#1b1c1d;--flip:#8a5cc7;--warn-bg:#fff4d6;--warn:#7a5300;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#111213;--surface:#1b1c1e;--text:#ececec;--muted:#a6abb1;--faint:#80858b;--border:#2d2f33;--grid:#26282b;
+  --sl:#1d7f4a;--l:#2f8f57;--n:#5d636b;--s:#c8443a;--ss:#9b2a2a;
+  --call:#4f9ad0;--put:#e08f40;--spot:#ececec;--flip:#a983e0;--warn-bg:#3a2f12;--warn:#f1d28a;
+}}
+:root[data-theme="dark"]{
+  --bg:#111213;--surface:#1b1c1e;--text:#ececec;--muted:#a6abb1;--faint:#80858b;--border:#2d2f33;--grid:#26282b;
+  --sl:#1d7f4a;--l:#2f8f57;--n:#5d636b;--s:#c8443a;--ss:#9b2a2a;
+  --call:#4f9ad0;--put:#e08f40;--spot:#ececec;--flip:#a983e0;--warn-bg:#3a2f12;--warn:#f1d28a;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1180px;margin:0 auto;padding:20px 16px 40px}
+header{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px 16px;margin-bottom:14px}
+h1{font-size:22px;margin:0;letter-spacing:-.01em}
+.sub{color:var(--muted);font-size:13px}
+.stamp{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.banner{display:none;background:var(--warn-bg);color:var(--warn);border-radius:8px;padding:9px 12px;font-size:14px;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:14px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px 14px 12px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.name{font-weight:650;font-size:17px}
+.cfd{color:var(--faint);font-size:12px;margin-left:4px;font-weight:500}
+.chip{font-size:12px;border:1px solid var(--border);border-radius:999px;padding:2px 8px;color:var(--muted);white-space:nowrap}
+.chip.open{color:var(--l);border-color:currentColor}
+.rec{display:flex;align-items:center;gap:10px;border-radius:10px;padding:10px 12px;color:#fff;font-weight:750;font-size:22px;letter-spacing:.02em}
+.rec .ico{font-size:16px;letter-spacing:-2px;min-width:30px}
+.rec.STRONG_LONG{background:var(--sl)}.rec.LONG{background:var(--l)}.rec.NEUTRAL{background:var(--n)}
+.rec.SHORT{background:var(--s)}.rec.STRONG_SHORT{background:var(--ss)}
+.rec.NONE{background:transparent;color:var(--muted);border:1px dashed var(--border);font-size:17px;font-weight:600}
+.why{font-size:14px;color:var(--text);min-height:2.9em}
+.kv{display:grid;grid-template-columns:auto 1fr auto;gap:3px 10px;font-size:13.5px;font-variant-numeric:tabular-nums;align-items:baseline}
+.kv .k{color:var(--muted)}
+.kv .v{text-align:right;font-weight:600}
+.kv .d{text-align:right;color:var(--faint);font-size:12.5px;min-width:7.5em}
+.sw{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px;vertical-align:0}
+.tag{font-size:11.5px;color:var(--warn);background:var(--warn-bg);border-radius:4px;padding:0 5px;margin-left:6px;font-weight:600}
+svg.ch{width:100%;height:auto;display:block}
+.legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--muted)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.foot{font-size:12px;color:var(--faint);border-top:1px solid var(--border);padding-top:8px;display:flex;flex-wrap:wrap;gap:2px 12px;font-variant-numeric:tabular-nums}
+details{margin-top:22px;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px 16px}
+summary{cursor:pointer;font-weight:600}
+details p,details li{font-size:14px;color:var(--text)}
+details ul{padding-left:20px}
+.disc{margin-top:16px;font-size:12.5px;color:var(--muted)}
+.tip{position:fixed;pointer-events:none;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:6px 8px;font-size:12px;box-shadow:0 2px 10px rgba(0,0,0,.15);display:none;z-index:9;font-variant-numeric:tabular-nums}
+@media (max-width:400px){.grid{grid-template-columns:1fr}.rec{font-size:20px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Gamma 0DTE: rekomendacja na dziś</h1>
+      <div class="sub">S&amp;P 500 · Nasdaq 100 · Russell 2000 · DAX · Nikkei 225, z ekspozycji gamma dealerów opcyjnych</div>
+    </div>
+    <div class="stamp" id="stamp">wczytuję…</div>
+  </header>
+  <div class="banner" id="banner"></div>
+  <div class="grid" id="grid"></div>
+
+  <details>
+    <summary>Jak czytać rekomendację</summary>
+    <p>Silnik co kilkanaście sekund liczy ekspozycję gamma dealerów (GEX) z open interest opcji wygasających dziś i w ciągu tygodnia. Gammę wylicza przy bieżącej cenie indeksu. Przyjmuje standardowe założenie: dealerzy mają długie calle i krótkie puty.</p>
+    <ul>
+      <li><b>Ściana call</b> to strike powyżej ceny z największą gammą calli. Zwykle działa jak opór. <b>Ściana put</b> to strike poniżej ceny z największą gammą putów. Zwykle działa jak wsparcie.</li>
+      <li><b>Magnes</b> to strike z największą dodatnią gammą netto w zasięgu dnia. <b>Flip</b> to poziom, na którym gamma netto zmienia znak.</li>
+      <li><b>Dodatnia gamma</b> (cena nad flipem): dealerzy hedgują przeciw ruchowi, więc rynek ma tendencję do przypinania się. Rekomendacja wskazuje kierunek do magnesu, a przy samej ścianie przeciw niej (opór lub wsparcie). „Strong” pojawia się tylko przy wyraźnie dodatniej książce i cenie daleko od flipu.</li>
+      <li><b>Ujemna gamma</b> (cena pod flipem): hedging wzmacnia ruch. Rekomendacja idzie za kierunkiem od otwarcia sesji, a flip nad ceną i ściana put pod ceną ją osłabiają.</li>
+      <li>Odległości mierzone są w <b>pozostałym ruchu oczekiwanym</b> (1σ z implikowanej zmienności, przeskalowane do czasu do końca sesji).</li>
+      <li>Nowy poziom rekomendacji pokazuje się dopiero wtedy, gdy powtórzy się w dwóch kolejnych odczytach. Poza sesją rekomendacji nie ma.</li>
+      <li>Nikkei 225: w IBKR dostępne są tylko serie miesięczne, więc mapa pochodzi z najbliższego wygaśnięcia, a nie z 0DTE. Dane z Eurex i OSE mogą być opóźnione; karta pokazuje wtedy znacznik „opóźnione”.</li>
+    </ul>
+  </details>
+  <p class="disc">To mechaniczny odczyt struktury rynku opcji, nie porada inwestycyjna ani rekomendacja w rozumieniu przepisów. Skuteczność tych reguł nie została zweryfikowana na historii. Dane mogą być opóźnione lub niepełne.</p>
+</div>
+<div class="tip" id="tip"></div>
+<script>
+(function(){
+  "use strict";
+  const ORDER=["SPX","NDX","RUT","DAX","N225"];
+  const ICON={STRONG_LONG:"▲▲",LONG:"▲",NEUTRAL:"●",SHORT:"▼",STRONG_SHORT:"▼▼",NONE:""};
+  const TZ="Europe/Warsaw";
+  const host=location.hostname, onPages=/\.github\.io$/.test(host);
+  let api=null, raw=null, useRaw=false, rawUntil=0;
+  if(onPages){
+    const owner=host.split(".")[0];
+    const repo=location.pathname.split("/").filter(Boolean)[0]||(owner+".github.io");
+    api=`https://api.github.com/repos/${owner}/${repo}/contents/live.json?ref=data`;
+    raw=`https://raw.githubusercontent.com/${owner}/${repo}/data/live.json`;
+  }
+  const POLL=onPages?60000:10000;
+  let doc=null, lastOk=0;
+
+  const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const nf=(v,d=0)=>v==null||isNaN(v)?"—":Number(v).toLocaleString("pl-PL",{minimumFractionDigits:d,maximumFractionDigits:d});
+  const tfmt=(iso,opt)=>{if(!iso)return"—";try{return new Date(iso).toLocaleString("pl-PL",Object.assign({timeZone:TZ},opt||{hour:"2-digit",minute:"2-digit",second:"2-digit"}));}catch(e){return iso;}};
+  const ago=iso=>{const s=Math.max(0,Math.round((Date.now()-new Date(iso).getTime())/1000));return s<90?`${s} s temu`:s<5400?`${Math.round(s/60)} min temu`:`${Math.round(s/3600)} h temu`;};
+
+  async function fetchDoc(){
+    if(!onPages){const r=await fetch("live.json?t="+Date.now(),{cache:"no-store"});if(!r.ok)throw new Error(r.status);return r.json();}
+    if(!useRaw||Date.now()>rawUntil){
+      useRaw=false;
+      try{
+        const r=await fetch(api,{headers:{Accept:"application/vnd.github.raw+json"},cache:"no-cache"});
+        const left=parseInt(r.headers.get("x-ratelimit-remaining")||"99",10);
+        if(r.ok){if(left<4){useRaw=true;rawUntil=Date.now()+15*60000;}return r.json();}
+        if(r.status===403||r.status===429){useRaw=true;rawUntil=Date.now()+15*60000;}
+      }catch(e){useRaw=true;rawUntil=Date.now()+5*60000;}
+    }
+    const r=await fetch(raw+"?t="+Math.floor(Date.now()/60000),{cache:"no-store"});
+    if(!r.ok)throw new Error(r.status);return r.json();
+  }
+
+  function dist(level,spot){
+    if(level==null||spot==null)return"";
+    const d=level-spot,p=d/spot*100;
+    return `${d>=0?"+":"−"}${nf(Math.abs(d))} (${p>=0?"+":"−"}${nf(Math.abs(p),2)}%)`;
+  }
+  function statusChip(x){
+    if(x.status==="open")return`<span class="chip open">sesja do ${tfmt(x.session_end,{hour:"2-digit",minute:"2-digit"})}</span>`;
+    if(x.status==="pre")return`<span class="chip">otwarcie ${tfmt(x.session_start,{hour:"2-digit",minute:"2-digit"})}</span>`;
+    if(x.status==="error")return`<span class="chip">błąd danych</span>`;
+    return`<span class="chip">zamknięte${x.session_start?" · otwarcie "+tfmt(x.session_start,{weekday:"short",day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}):""}</span>`;
+  }
+  function chart(x){
+    const P=(x.profile||[]).slice().sort((a,b)=>b[0]-a[0]);
+    if(!P.length)return"";
+    const W=320,rowH=7,top=4,H=top*2+P.length*rowH,mid=W/2;
+    const mx=Math.max(1e-9,...P.map(p=>Math.max(Math.abs(p[1]),Math.abs(p[2]))));
+    const sx=v=>v/mx*(mid-34);
+    const hi=P[0][0],lo=P[P.length-1][0];
+    const yOf=k=>top+(hi-k)/((hi-lo)||1)*(P.length-1)*rowH+rowH/2;
+    let s=`<svg class="ch" viewBox="0 0 ${W} ${H}" data-unit="${esc(x.gex_unit||"")}" role="img" aria-label="Gamma calli i putów według strike'u">`;
+    s+=`<line x1="${mid}" y1="0" x2="${mid}" y2="${H}" stroke="var(--grid)" stroke-width="1"/>`;
+    P.forEach((p,i)=>{
+      const y=top+i*rowH+1,h=rowH-2;
+      const c=sx(Math.abs(p[1])),q=sx(Math.abs(p[2]));
+      s+=`<g data-k="${p[0]}" data-c="${p[1]}" data-p="${p[2]}">`;
+      s+=`<rect x="0" y="${top+i*rowH}" width="${W}" height="${rowH}" fill="transparent"/>`;
+      if(c>0.3)s+=`<rect x="${mid+1}" y="${y}" width="${c}" height="${h}" rx="1.5" fill="var(--call)"/>`;
+      if(q>0.3)s+=`<rect x="${mid-1-q}" y="${y}" width="${q}" height="${h}" rx="1.5" fill="var(--put)"/>`;
+      s+=`</g>`;
+    });
+    const mark=(k,color,label,dash)=>{if(k==null||k>hi||k<lo)return"";const y=yOf(k);
+      return`<line x1="0" y1="${y}" x2="${W}" y2="${y}" stroke="${color}" stroke-width="1.5" ${dash?'stroke-dasharray="4 3"':""}/>`+
+             `<text x="${W-2}" y="${y-2}" text-anchor="end" font-size="9.5" fill="${color}">${label} ${nf(k)}</text>`;};
+    s+=mark(x.flip,"var(--flip)","flip",true);
+    s+=mark(x.spot,"var(--spot)","cena",false);
+    const lab=(k,anchor,xx)=>`<text x="${xx}" y="${yOf(k)+3}" text-anchor="${anchor}" font-size="9.5" fill="var(--muted)">${nf(k)}</text>`;
+    s+=lab(hi,"start",2)+lab(lo,"start",2);
+    s+=`</svg>`;
+    return s;
+  }
+  function card(x){
+    const lvl=x.level||"NONE";
+    const delayed=x.delayed?`<span class="tag">opóźnione</span>`:"";
+    const regime=x.regime==="POS"?"dodatnia":x.regime==="NEG"?"ujemna":"—";
+    const live=x.status==="open"||x.status==="pre";
+    const exp=x.expiry0?(x.zero_dte?`0DTE, wygasa ${x.expiry0.slice(11)}`:`brak 0DTE, najbliższa seria ${x.expiry0.slice(8,10)}.${x.expiry0.slice(5,7)} (${x.dte0} dni)`):"";
+    const label=lvl==="NONE"?(x.status==="closed"?"poza sesją":"brak odczytu"):x.level_pl;
+    let h=`<article class="card" aria-label="${esc(x.name)}">`;
+    h+=`<div class="top"><div class="name">${esc(x.name)}<span class="cfd">${esc(x.cfd||"")}</span></div>${statusChip(x)}</div>`;
+    h+=`<div class="rec ${esc(lvl)}"><span class="ico" aria-hidden="true">${ICON[lvl]||""}</span><span>${esc(label)}</span></div>`;
+    h+=`<div class="why">${esc(live?(x.reason||""):(x.updated?"Ostatni odczyt sesji: "+esc(x.reason||""):"Brak odczytu z bieżącego dnia."))}</div>`;
+    if(x.spot!=null){
+      h+=`<div class="kv">`;
+      h+=`<span class="k">Cena</span><span class="v">${nf(x.spot,x.spot<5000?2:0)}</span><span class="d">${esc(x.spot_src||"")}${delayed}</span>`;
+      h+=`<span class="k">Gamma netto</span><span class="v">${regime}</span><span class="d">${nf(x.net_gex,2)} ${esc(x.gex_unit||"")}/1%</span>`;
+      h+=`<span class="k"><i class="sw" style="background:var(--call)"></i>Ściana call</span><span class="v">${nf(x.call_wall)}</span><span class="d">${dist(x.call_wall,x.spot)}</span>`;
+      h+=`<span class="k">Magnes</span><span class="v">${nf(x.magnet)}</span><span class="d">${dist(x.magnet,x.spot)}</span>`;
+      h+=`<span class="k"><i class="sw" style="background:var(--flip)"></i>Flip</span><span class="v">${x.flip==null?"poza zakresem":nf(x.flip)}</span><span class="d">${dist(x.flip,x.spot)}</span>`;
+      h+=`<span class="k"><i class="sw" style="background:var(--put)"></i>Ściana put</span><span class="v">${nf(x.put_wall)}</span><span class="d">${dist(x.put_wall,x.spot)}</span>`;
+      h+=`<span class="k">Ruch oczekiwany</span><span class="v">±${nf(x.em_rem)}</span><span class="d">do końca sesji</span>`;
+      h+=`</div>`;
+      h+=chart(x);
+      h+=`<div class="legend"><span><i style="background:var(--call)"></i>gamma calli</span><span><i style="background:var(--put)"></i>gamma putów</span><span>linia ciągła = cena, przerywana = flip</span></div>`;
+      h+=`<div class="foot"><span>${esc(exp)}</span>${x.share0!=null&&x.zero_dte?`<span>udział 0DTE w gammie ${nf(x.share0*100)}%</span>`:""}<span>odczyt ${tfmt(x.updated)}</span></div>`;
+    }
+    h+=`</article>`;
+    return h;
+  }
+  function render(){
+    if(!doc)return;
+    const byKey={};(doc.indices||[]).forEach(x=>byKey[x.key]=x);
+    document.getElementById("grid").innerHTML=ORDER.filter(k=>byKey[k]).map(k=>card(byKey[k])).join("");
+    const g=doc.generated;
+    document.getElementById("stamp").textContent=`Aktualizacja ${tfmt(g)} (${ago(g)}) · czas polski`;
+    const anyOpen=(doc.indices||[]).some(x=>x.status==="open");
+    const age=(Date.now()-new Date(g).getTime())/1000;
+    const b=document.getElementById("banner");
+    if(anyOpen&&age>300){b.style.display="block";b.textContent=`Dane nie odświeżają się od ${Math.round(age/60)} min. Silnik może być wyłączony, więc rekomendacje mogą być nieaktualne.`;}
+    else if(Date.now()-lastOk>5*POLL&&lastOk){b.style.display="block";b.textContent="Nie mogę pobrać nowych danych, pokazuję ostatni stan.";}
+    else b.style.display="none";
+  }
+  async function tick(){
+    try{doc=await fetchDoc();lastOk=Date.now();}catch(e){}
+    render();
+  }
+  const tip=document.getElementById("tip");
+  document.addEventListener("pointermove",e=>{
+    const g=e.target.closest&&e.target.closest("g[data-k]");
+    if(!g){tip.style.display="none";return;}
+    const u=(g.closest("svg")&&g.closest("svg").dataset.unit)||"";
+    tip.innerHTML=`strike <b>${nf(+g.dataset.k)}</b><br>calle ${nf(+g.dataset.c,3)} · puty ${nf(Math.abs(+g.dataset.p),3)}<br>${esc(u)} na 1% ruchu`;
+    tip.style.display="block";
+    tip.style.left=Math.min(e.clientX+12,innerWidth-170)+"px";tip.style.top=(e.clientY+12)+"px";
+  });
+  tick();setInterval(tick,POLL);setInterval(render,15000);
+})();
+</script>
+</body>
+</html>
