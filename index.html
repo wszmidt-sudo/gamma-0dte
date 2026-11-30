@@ -146,7 +146,8 @@ details ul{padding-left:20px}
     if(!onPages){const r=await fetch("live.json?t="+Date.now(),{cache:"no-store"});if(r.ok)accept(await r.json(),null);return;}
     if(offset!=null&&misses<3){
       const step=(doc&&doc.slot_s)||20;
-      const due=Math.floor((Date.now()/1000+offset-4)/step)*step;
+      // 12 s after the slot: write + commit + push + GitHub propagation; earlier gets a 404 the CDN keeps
+      const due=Math.floor((Date.now()/1000+offset-12)/step)*step;
       if(due<=lastSlot)return;
       lastSlot=due;                                                // a missed slot stays missed (404 is cached)
       const r=await fetch(`${rawBase}/s/${due}.json`,{cache:"no-store"});
