@@ -76,7 +76,7 @@ details ul{padding-left:20px}
 
   <details>
     <summary>Jak czytać rekomendację</summary>
-    <p>Silnik co kilka sekund liczy ekspozycję gamma dealerów (GEX), a strona pobiera nowy odczyt co 20 sekund. Silnik liczy GEX z open interest opcji wygasających dziś i w ciągu tygodnia. Gammę wylicza przy bieżącej cenie indeksu. Przyjmuje standardowe założenie: dealerzy mają długie calle i krótkie puty.</p>
+    <p>Strona odświeża się w dni robocze od 8:00 do 21:30 czasu polskiego. W tych godzinach silnik co kilka sekund liczy ekspozycję gamma dealerów (GEX), a strona pobiera nowy odczyt co 20 sekund. Silnik liczy GEX z open interest opcji wygasających dziś i w ciągu tygodnia. Gammę wylicza przy bieżącej cenie indeksu. Przyjmuje standardowe założenie: dealerzy mają długie calle i krótkie puty.</p>
     <ul>
       <li><b>Ściana call</b> to strike powyżej ceny z największą gammą calli. Zwykle działa jak opór. <b>Ściana put</b> to strike poniżej ceny z największą gammą putów. Zwykle działa jak wsparcie.</li>
       <li><b>Magnes</b> to strike z największą dodatnią gammą netto w zasięgu dnia. <b>Flip</b> to poziom, na którym gamma netto zmienia znak.</li>
@@ -165,6 +165,7 @@ details ul{padding-left:20px}
     return `${d>=0?"+":"−"}${nf(Math.abs(d))} (${p>=0?"+":"−"}${nf(Math.abs(p),2)}%)`;
   }
   function statusChip(x){
+    if(doc.paused_until&&(x.status==="open"||x.status==="pre"))return`<span class="chip">odświeżanie wstrzymane</span>`;
     if(x.status==="open")return`<span class="chip open">sesja do ${tfmt(x.session_end,{hour:"2-digit",minute:"2-digit"})}</span>`;
     if(x.status==="pre")return`<span class="chip">otwarcie ${tfmt(x.session_start,{hour:"2-digit",minute:"2-digit"})}</span>`;
     if(x.status==="error")return`<span class="chip">błąd danych</span>`;
@@ -203,13 +204,14 @@ details ul{padding-left:20px}
     const lvl=x.level||"NONE";
     const delayed=x.delayed?`<span class="tag">opóźnione</span>`:"";
     const regime=x.regime==="POS"?"dodatnia":x.regime==="NEG"?"ujemna":"—";
-    const live=x.status==="open"||x.status==="pre";
+    const paused=!!doc.paused_until;
+    const live=!paused&&(x.status==="open"||x.status==="pre");
     const exp=x.expiry0?(x.zero_dte?`0DTE, wygasa ${x.expiry0.slice(11)}`:`brak 0DTE, najbliższa seria ${x.expiry0.slice(8,10)}.${x.expiry0.slice(5,7)} (${x.dte0} dni)`):"";
-    const label=lvl==="NONE"?(x.status==="closed"?"poza sesją":"brak odczytu"):x.level_pl;
+    const label=paused&&lvl!=="NONE"?`${x.level_pl} (wstrzymane)`:lvl==="NONE"?(x.status==="closed"?"poza sesją":"brak odczytu"):x.level_pl;
     let h=`<article class="card" aria-label="${esc(x.name)}">`;
     h+=`<div class="top"><div class="name">${esc(x.name)}<span class="cfd">${esc(x.cfd||"")}</span></div>${statusChip(x)}</div>`;
     h+=`<div class="rec ${esc(lvl)}"><span class="ico" aria-hidden="true">${ICON[lvl]||""}</span><span>${esc(label)}</span></div>`;
-    h+=`<div class="why">${esc(live?(x.reason||""):(x.updated?"Ostatni odczyt sesji: "+esc(x.reason||""):"Brak odczytu z bieżącego dnia."))}</div>`;
+    h+=`<div class="why">${esc(live?(x.reason||""):(x.updated?(paused?`Ostatni odczyt z ${tfmt(x.updated,{hour:"2-digit",minute:"2-digit"})}, nieaktualny: `:"Ostatni odczyt sesji: ")+(x.reason||""):"Brak odczytu z bieżącego dnia."))}</div>`;
     if(x.spot!=null){
       h+=`<div class="kv">`;
       h+=`<span class="k">Cena</span><span class="v">${nf(x.spot,x.spot<5000?2:0)}</span><span class="d">${esc(x.spot_src||"")}${delayed}</span>`;
@@ -236,7 +238,8 @@ details ul{padding-left:20px}
     const anyOpen=(doc.indices||[]).some(x=>x.status==="open");
     const age=(Date.now()-new Date(g).getTime())/1000;
     const b=document.getElementById("banner");
-    if(anyOpen&&age>300){b.style.display="block";b.textContent=`Dane nie odświeżają się od ${Math.round(age/60)} min. Silnik może być wyłączony, więc rekomendacje mogą być nieaktualne.`;}
+    if(doc.paused_until){b.style.display="block";b.textContent=`Odświeżanie wstrzymane. Strona aktualizuje się w dni robocze od ${(doc.hours||"8:00–21:30").replace(/^0/,"")} czasu polskiego. Wznowienie: ${tfmt(doc.paused_until,{weekday:"short",day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}. Poniżej ostatni odczyt, nie jest aktualny.`;}
+    else if(anyOpen&&age>300){b.style.display="block";b.textContent=`Dane nie odświeżają się od ${Math.round(age/60)} min. Silnik może być wyłączony, więc rekomendacje mogą być nieaktualne.`;}
     else if(Date.now()-lastOk>5*POLL&&lastOk){b.style.display="block";b.textContent="Nie mogę pobrać nowych danych, pokazuję ostatni stan.";}
     else b.style.display="none";
   }
