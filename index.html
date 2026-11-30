@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Gamma 0DTE</title>
-<meta name="description" content="Bieżąca ocena ścian gamma i rekomendacja na dzień 0DTE: S&P 500, Nasdaq 100, Russell 2000, DAX, Nikkei 225.">
+<meta name="description" content="Bieżąca ocena ścian gamma i rekomendacja na dzień 0DTE: S&P 500, Nasdaq 100, Russell 2000, DAX, Nikkei 225, złoto.">
 <style>
 :root{
   --bg:#f6f6f3;--surface:#ffffff;--text:#1b1c1d;--muted:#5d6166;--faint:#8a8f95;--border:#e2e2dd;--grid:#ececE8;
@@ -67,7 +67,7 @@ details ul{padding-left:20px}
   <header>
     <div>
       <h1>Gamma 0DTE: rekomendacja na dziś</h1>
-      <div class="sub">S&amp;P 500 · Nasdaq 100 · Russell 2000 · DAX · Nikkei 225, z ekspozycji gamma dealerów opcyjnych</div>
+      <div class="sub">S&amp;P 500 · Nasdaq 100 · Russell 2000 · DAX · Nikkei 225 · złoto, z ekspozycji gamma dealerów opcyjnych</div>
     </div>
     <div class="stamp" id="stamp">wczytuję…</div>
   </header>
@@ -76,7 +76,7 @@ details ul{padding-left:20px}
 
   <details>
     <summary>Jak czytać rekomendację</summary>
-    <p>Silnik co kilkanaście sekund liczy ekspozycję gamma dealerów (GEX) z open interest opcji wygasających dziś i w ciągu tygodnia. Gammę wylicza przy bieżącej cenie indeksu. Przyjmuje standardowe założenie: dealerzy mają długie calle i krótkie puty.</p>
+    <p>Silnik co około 10 sekund liczy ekspozycję gamma dealerów (GEX), a strona pobiera nowy odczyt co 20 sekund. Silnik liczy GEX z open interest opcji wygasających dziś i w ciągu tygodnia. Gammę wylicza przy bieżącej cenie indeksu. Przyjmuje standardowe założenie: dealerzy mają długie calle i krótkie puty.</p>
     <ul>
       <li><b>Ściana call</b> to strike powyżej ceny z największą gammą calli. Zwykle działa jak opór. <b>Ściana put</b> to strike poniżej ceny z największą gammą putów. Zwykle działa jak wsparcie.</li>
       <li><b>Magnes</b> to strike z największą dodatnią gammą netto w zasięgu dnia. <b>Flip</b> to poziom, na którym gamma netto zmienia znak.</li>
@@ -84,7 +84,8 @@ details ul{padding-left:20px}
       <li><b>Ujemna gamma</b> (cena pod flipem): hedging wzmacnia ruch. Rekomendacja idzie za kierunkiem od otwarcia sesji, a flip nad ceną i ściana put pod ceną ją osłabiają.</li>
       <li>Odległości mierzone są w <b>pozostałym ruchu oczekiwanym</b> (1σ z implikowanej zmienności, przeskalowane do czasu do końca sesji).</li>
       <li>Nowy poziom rekomendacji pokazuje się dopiero wtedy, gdy powtórzy się w dwóch kolejnych odczytach. Poza sesją rekomendacji nie ma.</li>
-      <li>Nikkei 225: w IBKR dostępne są tylko serie miesięczne, więc mapa pochodzi z najbliższego wygaśnięcia, a nie z 0DTE. Dane z Eurex i OSE mogą być opóźnione; karta pokazuje wtedy znacznik „opóźnione”.</li>
+      <li>Nikkei 225: w IBKR dostępne są tylko serie miesięczne, więc mapa pochodzi z najbliższego wygaśnięcia, a nie z 0DTE. Dane z Eurex i OSE mogą być opóźnione; karta pokazuje wtedy znacznik „opóźnione”. W sesji nocnej w Osace (od 9:00 czasu polskiego) indeks nie jest liczony, więc ceną jest kontrakt terminowy N225M.</li>
+      <li>Złoto: cena to spot XAUUSD. Gamma pochodzi z dziennych opcji COMEX na kontrakt GC (0DTE wygasa o 19:30 czasu polskiego) i z opcji na ETF GLD. Strike'i obu przeliczane są na cenę spot. Sesja trwa od północy do 23:00, a po wygaśnięciu 0DTE mapa opiera się na serii z następnego dnia.</li>
     </ul>
   </details>
   <p class="disc">To mechaniczny odczyt struktury rynku opcji, nie porada inwestycyjna ani rekomendacja w rozumieniu przepisów. Skuteczność tych reguł nie została zweryfikowana na historii. Dane mogą być opóźnione lub niepełne.</p>
@@ -93,38 +94,68 @@ details ul{padding-left:20px}
 <script>
 (function(){
   "use strict";
-  const ORDER=["SPX","NDX","RUT","DAX","N225"];
+  const ORDER=["SPX","NDX","RUT","DAX","N225","XAU"];
   const ICON={STRONG_LONG:"▲▲",LONG:"▲",NEUTRAL:"●",SHORT:"▼",STRONG_SHORT:"▼▼",NONE:""};
   const TZ="Europe/Warsaw";
   const host=location.hostname, onPages=/\.github\.io$/.test(host);
-  let api=null, raw=null, useRaw=false, rawUntil=0;
+  let api=null, rawBase=null;
   if(onPages){
     const owner=host.split(".")[0];
     const repo=location.pathname.split("/").filter(Boolean)[0]||(owner+".github.io");
     api=`https://api.github.com/repos/${owner}/${repo}/contents/live.json?ref=data`;
-    raw=`https://raw.githubusercontent.com/${owner}/${repo}/data/live.json`;
+    rawBase=`https://raw.githubusercontent.com/${owner}/${repo}/data`;
   }
   const POLL=onPages?60000:10000;
-  let doc=null, lastOk=0;
+  let doc=null, lastOk=0, busy=false;
+  // The engine pushes every 20 s a file s/<epoch>.json (new name = never cached). The page asks for a
+  // slot only once the data host's clock says it exists: offset is a lower bound of (server - local).
+  let offset=null, lastSlot=0, misses=0, lastApi=0, rawUntil=0;
 
   const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const nf=(v,d=0)=>v==null||isNaN(v)?"—":Number(v).toLocaleString("pl-PL",{minimumFractionDigits:d,maximumFractionDigits:d});
   const tfmt=(iso,opt)=>{if(!iso)return"—";try{return new Date(iso).toLocaleString("pl-PL",Object.assign({timeZone:TZ},opt||{hour:"2-digit",minute:"2-digit",second:"2-digit"}));}catch(e){return iso;}};
   const ago=iso=>{const s=Math.max(0,Math.round((Date.now()-new Date(iso).getTime())/1000));return s<90?`${s} s temu`:s<5400?`${Math.round(s/60)} min temu`:`${Math.round(s/3600)} h temu`;};
 
-  async function fetchDoc(){
-    if(!onPages){const r=await fetch("live.json?t="+Date.now(),{cache:"no-store"});if(!r.ok)throw new Error(r.status);return r.json();}
-    if(!useRaw||Date.now()>rawUntil){
-      useRaw=false;
+  function accept(d,r){
+    if(!d||!d.indices)return;
+    if(doc&&doc.pushed&&d.pushed&&d.pushed<doc.pushed)return;     // never step back in time
+    doc=d;lastOk=Date.now();
+    const now=Date.now()/1000;
+    let o=d.pushed?d.pushed-now:null;
+    const ex=r&&r.headers.get("expires");                          // raw CDN: fetch time + 300 s
+    if(ex){const t=Date.parse(ex)/1000-300;if(!isNaN(t))o=o==null?t-now:Math.max(o,t-now);}
+    if(o!=null)offset=offset==null?o:Math.max(offset,o);
+    if(d.pushed)lastSlot=Math.max(lastSlot,d.pushed);
+  }
+  async function viaApi(){
+    lastApi=Date.now();
+    if(Date.now()>rawUntil){                                       // api.github.com: 60 requests/h per viewer
       try{
         const r=await fetch(api,{headers:{Accept:"application/vnd.github.raw+json"},cache:"no-cache"});
         const left=parseInt(r.headers.get("x-ratelimit-remaining")||"99",10);
-        if(r.ok){if(left<4){useRaw=true;rawUntil=Date.now()+15*60000;}return r.json();}
-        if(r.status===403||r.status===429){useRaw=true;rawUntil=Date.now()+15*60000;}
-      }catch(e){useRaw=true;rawUntil=Date.now()+5*60000;}
+        if(left<4)rawUntil=Date.now()+15*60000;
+        if(r.ok){accept(await r.json(),null);return true;}
+        if(r.status===403||r.status===429)rawUntil=Date.now()+15*60000;
+      }catch(e){rawUntil=Date.now()+5*60000;}
     }
-    const r=await fetch(raw+"?t="+Math.floor(Date.now()/60000),{cache:"no-store"});
-    if(!r.ok)throw new Error(r.status);return r.json();
+    const r=await fetch(rawBase+"/live.json",{cache:"no-store"});  // may be up to 5 min old (CDN)
+    if(r.ok){accept(await r.json(),r);return true;}
+    return false;
+  }
+  async function pull(){
+    if(!onPages){const r=await fetch("live.json?t="+Date.now(),{cache:"no-store"});if(r.ok)accept(await r.json(),null);return;}
+    if(offset!=null&&misses<3){
+      const step=(doc&&doc.slot_s)||20;
+      const due=Math.floor((Date.now()/1000+offset-4)/step)*step;
+      if(due<=lastSlot)return;
+      lastSlot=due;                                                // a missed slot stays missed (404 is cached)
+      const r=await fetch(`${rawBase}/s/${due}.json`,{cache:"no-store"});
+      if(r.ok){accept(await r.json(),r);misses=0;}else misses++;
+      return;
+    }
+    if(Date.now()-lastApi<60000)return;
+    if(misses>=3)offset=null;                                      // engine paused or clock jumped: re-anchor
+    if(await viaApi())misses=0;
   }
 
   function dist(level,spot){
@@ -209,7 +240,10 @@ details ul{padding-left:20px}
     else b.style.display="none";
   }
   async function tick(){
-    try{doc=await fetchDoc();lastOk=Date.now();}catch(e){}
+    if(busy)return;
+    busy=true;
+    try{await pull();}catch(e){}
+    busy=false;
     render();
   }
   const tip=document.getElementById("tip");
@@ -221,7 +255,7 @@ details ul{padding-left:20px}
     tip.style.display="block";
     tip.style.left=Math.min(e.clientX+12,innerWidth-170)+"px";tip.style.top=(e.clientY+12)+"px";
   });
-  tick();setInterval(tick,POLL);setInterval(render,15000);
+  tick();setInterval(tick,onPages?4000:10000);
 })();
 </script>
 </body>
