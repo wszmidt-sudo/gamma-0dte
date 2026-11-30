@@ -76,14 +76,14 @@ details ul{padding-left:20px}
 
   <details>
     <summary>Jak czytać rekomendację</summary>
-    <p>Silnik co około 10 sekund liczy ekspozycję gamma dealerów (GEX), a strona pobiera nowy odczyt co 20 sekund. Silnik liczy GEX z open interest opcji wygasających dziś i w ciągu tygodnia. Gammę wylicza przy bieżącej cenie indeksu. Przyjmuje standardowe założenie: dealerzy mają długie calle i krótkie puty.</p>
+    <p>Silnik co kilka sekund liczy ekspozycję gamma dealerów (GEX), a strona pobiera nowy odczyt co 20 sekund. Silnik liczy GEX z open interest opcji wygasających dziś i w ciągu tygodnia. Gammę wylicza przy bieżącej cenie indeksu. Przyjmuje standardowe założenie: dealerzy mają długie calle i krótkie puty.</p>
     <ul>
       <li><b>Ściana call</b> to strike powyżej ceny z największą gammą calli. Zwykle działa jak opór. <b>Ściana put</b> to strike poniżej ceny z największą gammą putów. Zwykle działa jak wsparcie.</li>
       <li><b>Magnes</b> to strike z największą dodatnią gammą netto w zasięgu dnia. <b>Flip</b> to poziom, na którym gamma netto zmienia znak.</li>
       <li><b>Dodatnia gamma</b> (cena nad flipem): dealerzy hedgują przeciw ruchowi, więc rynek ma tendencję do przypinania się. Rekomendacja wskazuje kierunek do magnesu, a przy samej ścianie przeciw niej (opór lub wsparcie). „Strong” pojawia się tylko przy wyraźnie dodatniej książce i cenie daleko od flipu.</li>
       <li><b>Ujemna gamma</b> (cena pod flipem): hedging wzmacnia ruch. Rekomendacja idzie za kierunkiem od otwarcia sesji, a flip nad ceną i ściana put pod ceną ją osłabiają.</li>
       <li>Odległości mierzone są w <b>pozostałym ruchu oczekiwanym</b> (1σ z implikowanej zmienności, przeskalowane do czasu do końca sesji).</li>
-      <li>Nowy poziom rekomendacji pokazuje się dopiero wtedy, gdy powtórzy się w dwóch kolejnych odczytach. Poza sesją rekomendacji nie ma.</li>
+      <li>Nowy poziom rekomendacji pokazuje się dopiero wtedy, gdy utrzyma się przez około 20 sekund (4 kolejne odczyty). Poza sesją rekomendacji nie ma.</li>
       <li>Nikkei 225: w IBKR dostępne są tylko serie miesięczne, więc mapa pochodzi z najbliższego wygaśnięcia, a nie z 0DTE. Dane z Eurex i OSE mogą być opóźnione; karta pokazuje wtedy znacznik „opóźnione”. W sesji nocnej w Osace (od 9:00 czasu polskiego) indeks nie jest liczony, więc ceną jest kontrakt terminowy N225M.</li>
       <li>Złoto: cena to spot XAUUSD. Gamma pochodzi z dziennych opcji COMEX na kontrakt GC (0DTE wygasa o 19:30 czasu polskiego) i z opcji na ETF GLD. Strike'i obu przeliczane są na cenę spot. Sesja trwa od północy do 23:00, a po wygaśnięciu 0DTE mapa opiera się na serii z następnego dnia.</li>
     </ul>
