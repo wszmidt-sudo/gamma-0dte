@@ -238,7 +238,7 @@ details ul{padding-left:20px}
     const anyOpen=(doc.indices||[]).some(x=>x.status==="open");
     const age=(Date.now()-new Date(g).getTime())/1000;
     const b=document.getElementById("banner");
-    if(doc.paused_until){b.style.display="block";b.textContent=`Odświeżanie wstrzymane. Strona aktualizuje się w dni robocze od ${(doc.hours||"8:00–21:30").replace(/^0/,"")} czasu polskiego. Wznowienie: ${tfmt(doc.paused_until,{weekday:"short",day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}. Poniżej ostatni odczyt, nie jest aktualny.`;}
+    if(doc.paused_until){const hr=(doc.hours||"08:00–21:30").split("–").map(t=>t.replace(/^0/,""));b.style.display="block";b.textContent=`Odświeżanie wstrzymane. Strona aktualizuje się w dni robocze od ${hr[0]} do ${hr[1]} czasu polskiego. Wznowienie: ${tfmt(doc.paused_until,{weekday:"short",day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}. Poniżej ostatni odczyt, nie jest aktualny.`;}
     else if(anyOpen&&age>300){b.style.display="block";b.textContent=`Dane nie odświeżają się od ${Math.round(age/60)} min. Silnik może być wyłączony, więc rekomendacje mogą być nieaktualne.`;}
     else if(Date.now()-lastOk>5*POLL&&lastOk){b.style.display="block";b.textContent="Nie mogę pobrać nowych danych, pokazuję ostatni stan.";}
     else b.style.display="none";
